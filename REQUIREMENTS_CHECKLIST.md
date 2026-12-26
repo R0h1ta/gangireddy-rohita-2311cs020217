@@ -15,8 +15,7 @@
 | 11 | Instructor selects, edits, approves before publishing | Done | Edit modal, single & bulk approve/reject; publishing enforces `status == approved` |
 | 12 | MCQ tests with configurable duration & passing marks | Done | Duration (minutes) & passing marks validated in backend & DB `CHECK` constraints |
 | 13 | Deterministic server-side grading against approved key | Done | `backend/app/services/grading_service.py`; AI never grades tests |
-| 14 | AI for questions, explanations & recommendations only | Done | `generate_mcqs`, `generate_explanation`, `generate_recommendation_text` |
-| 15 | Student & instructor dashboards + topic-wise analysis | Done | Real SQL aggregations in `analytics_service.py` + Recharts visualizations |
+| 14 | AI-assisted learning and assessment generation | Done | NVIDIA NIM APIs support question generation, explanations, study notes, coding problems, tutoring and personalized recommendations. Official grading is deterministic and does not use AI. || 15 | Student & instructor dashboards + topic-wise analysis | Done | Real SQL aggregations in `analytics_service.py` + Recharts visualizations |
 | 16 | Search, filtering & CSV export | Done | Search/filters across users, courses, materials, questions, assessments; CSV export routes |
 | 17 | **Rule:** Students see only enrolled courses | Done | Backend filters & blocks non-enrolled course/material/assessment access (`403`) |
 | 18 | **Rule:** Timer based on server start time (survives refresh) | Done | `started_at` & `expires_at` stored in DB; client syncs using `server_time`; auto-save answers |
