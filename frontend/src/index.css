@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-family: 'Lexend', system-ui, -apple-system, sans-serif;
+    background-color: #f4f6fb;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(31, 42, 92, 0.055), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 95% 0%, rgba(242, 182, 50, 0.07), transparent 55%);
+    background-attachment: fixed;
+    color: #1e293b;
+  }
+
+  /* Subtle sleek scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_rgba(31,42,92,0.03)];
+  }
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-navy/25 hover:shadow-[0_10px_28px_rgba(31,42,92,0.09)];
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-navy-light to-navy px-4 py-2.5 text-sm font-medium text-white shadow-[0_2px_8px_rgba(31,42,92,0.22)] transition-all duration-150 hover:shadow-[0_6px_16px_rgba(31,42,92,0.28)] hover:brightness-110 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-navy/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none;
+  }
+  .btn-amber {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#f8c64e] to-amberbrand px-4 py-2.5 text-sm font-semibold text-navy-dark shadow-[0_2px_8px_rgba(242,182,50,0.3)] transition-all duration-150 hover:shadow-[0_6px_16px_rgba(217,158,30,0.36)] hover:brightness-[1.03] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-amberbrand/45 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-navy/25 hover:bg-slate-50 hover:text-navy active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-navy/20 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition-all duration-150 hover:bg-rose-100 active:scale-[0.98] disabled:opacity-50;
+  }
+  .input-field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15;
+  }
+  .label-text {
+    @apply block text-xs font-medium text-slate-600 mb-1.5;
+  }
+  .bg-dot-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .bg-dot-grid-navy {
+    background-image: radial-gradient(rgba(31, 42, 92, 0.08) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}
