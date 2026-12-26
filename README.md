@@ -1,9 +1,14 @@
 # LearnLens — Student Learning & Performance Analytics Platform
+> **See learning clearly.**
+> 
+> **Author:** Gangireddy Rohita
+> **Roll Number:** 2311CS020217 
+> **Submission:** DIGIT IT Internship Technical Assignment
 
-> **See learning clearly.**  
-> **Author:** Gangireddy Rohita · **Roll Number:** `2311CS020217`
+LearnLens is a responsive full-stack learning and performance analytics platform that enables administrators to manage academic operations, instructors to create and review AI-assisted assessments, and students to learn, attempt assessments, track their progress and receive personalized recommendations.
 
-LearnLens is a full-stack, mobile-responsive learning and analytics platform built with **strictly Python (FastAPI)** on the backend, **React + TypeScript** on the frontend, **PostgreSQL (Neon)** for persistence, and **NVIDIA Build AI** for course-grounded assistance.
+The application uses a **Python (FastAPI) backend**, **React + TypeScript frontend**, **PostgreSQL (Neon)** for persistence, and **NVIDIA NIM APIs** for AI-assisted learning.
+
 
 ## Live App & Links
 
@@ -12,11 +17,11 @@ LearnLens is a full-stack, mobile-responsive learning and analytics platform bui
 - **Interactive API Docs (Swagger):** https://gangireddy-rohita-2311cs020217.onrender.com/docs
 - **Health Check:** https://gangireddy-rohita-2311cs020217.onrender.com/api/health
 
-*(Evaluators need no API keys — AI features run server-side on Render.)*
+
 
 ---
 
-## Evaluator Test Logins (`@learnlens.demo`)
+## Evaluator Test Logins 
 
 These clean demo accounts are pre-populated and selectable right on the sign-in screen:
 
@@ -42,19 +47,6 @@ These clean demo accounts are pre-populated and selectable right on the sign-in 
 
 ---
 
-## Mandatory Business Rules Verified (`pytest` 8/8)
-
-| # | Rule | Enforcement |
-| --- | --- | --- |
-| 1 | Students access only enrolled courses | `ensure_course_access()` returns `403` across courses, materials, curriculum, calendar, live classes, assessments, and AI tutor |
-| 2 | Timer survives page refresh | Server-side `expires_at` on `assessment_attempts` resumes exact remaining time & saved answers |
-| 3 | No duplicate assessment submissions | Enforced via `409 Conflict` and DB `UNIQUE(assessment_id, student_id)` |
-| 4 | Correct answers hidden until release | Active exams omit keys/explanations/hidden tests; unreleased scores, answers, and **recommendations** stay hidden |
-| 5 | AI questions require approval | Drafts start as `pending_review`; publishing unapproved MCQs or coding problems returns `400` |
-| 6 | Analytics from real DB records | Live SQL aggregations across dashboards, progress trend chart, overall report, and CSV exports |
-| 7 | `<50%` topic recommendations | Auto-generated (and deduplicated per course + topic) with direct links to notes and AI Tutor |
-
----
 
 ## Core & Bonus Features
 
@@ -76,48 +68,119 @@ These clean demo accounts are pre-populated and selectable right on the sign-in 
 | Layer | Technology |
 | --- | --- |
 | **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS 3, Recharts, Monaco Editor, Lucide Icons, Lexend font |
-| **Backend** | Python, FastAPI (94 REST endpoints across 15 routers), Pydantic v2 |
+| **Backend** | Python, FastAPI , Pydantic v2, REST APIs |
 | **Database** | PostgreSQL 16 (Neon), SQLAlchemy 2.0, Alembic migrations (`0001`–`0012`) |
 | **Auth** | PyJWT + bcrypt with RBAC & enrollment guards |
-| **AI** | NVIDIA Build API (`nvidia/nemotron-3.5-super-vl-120b-a12b`) via `httpx` |
+| **AI** | NVIDIA NIM (NVIDIA Inference Microservices) APIs via NVIDIA API Catalog, `httpx` |
 | **Documents & Video** | pypdf, python-docx, ReportLab (PDF), Jitsi Meet embed |
-| **Testing** | pytest (8/8 passing) |
+| **Testing** | pytest |
 | **Deployment** | Vercel (frontend) + Render (backend) + Neon (PostgreSQL) — no Docker |
 
 ---
 
-## Local Setup
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["Admin / Instructor / Student"] --> F["React + TypeScript frontend"]
+    F -->|"REST API and JWT"| B["FastAPI backend"]
+    B --> A["Authentication and access control"]
+    B --> C["Courses and materials"]
+    B --> Q["Question bank and assessments"]
+    B --> P["Grading and analytics"]
+    B --> T["AI tutor and generation"]
+    B --> D[("PostgreSQL / Neon")]
+    T --> N["NVIDIA NIM APIs"]
+    Q --> D
+    P --> D
+```
+
+The React client handles role-specific navigation, forms, interactive dashboards and assessment presentation. The FastAPI backend owns authentication, authorization, enrolment checks, question approval, attempt timing, grading, result release and analytics. PostgreSQL stores persistent academic records. AI inference requests are issued server-side, keeping the model API key out of the browser.
+
+### Database Design
+
+Core logical relationships:
+
+| Entity | Purpose |
+| --- | --- |
+| Users | Stores users, role, authentication and account status |
+| Courses and enrolments | Connect instructors and enrolled students to courses |
+| Chapters, modules, lessons, materials | Organizes course content and learning resources |
+| Questions / coding problems | Stores assessment items, answer keys, test cases and review status |
+| Assessments | Stores course, selected questions, marks, duration, publication and release settings |
+| Assessment attempts and answers | Records per-student attempt, expiry time, responses, marks and status |
+| Recommendations | Stores targeted study guidance derived from topic performance |
+| Lesson progress | Records student completion of learning content |
+| Assistant threads and messages | Stores persistent study conversations |
+| Live classes and Q&A | Stores scheduled classes and related interactions |
+
+Each assessment attempt is associated with a student and assessment. A database-level uniqueness constraint on `(assessment_id, student_id)` prevents multiple simultaneous or completed attempts for the same assessment. The administrator reset workflow provides controlled retakes.
+
+## Local Installation and Execution
+
+### Prerequisites
+
+- Python and pip.
+- Node.js and npm.
+- A PostgreSQL database (local or hosted, such as Neon or Supabase).
+- An NVIDIA API Catalog key for locally running AI features.
+
+Clone this repository using the GitHub **Code** button and open its root directory. Use a **separate development database**, not the deployed evaluation database.
 
 ### 1. Backend (FastAPI)
 
-```bash
+**Windows PowerShell**
+
+```powershell
 cd backend
 python -m venv .venv
-# Windows PowerShell:
 .venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-
-pip install -r requirements.txt
-copy .env.example .env   # macOS/Linux: cp .env.example .env
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Set `DATABASE_URL`, `SECRET_KEY`, and `NVIDIA_API_KEY` inside `backend/.env` (never commit `.env`), then run:
+**macOS/Linux**
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+Configure the following environment variables in `backend/.env` using your own development values:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `SECRET_KEY` | Secret used for JWT signing and verification |
+| `NVIDIA_API_KEY` | Server-side NVIDIA API authentication |
+
+Refer to the repository's `.env.example` for any other required settings. Do not commit `.env` to version control.
+
+Initialize the database and seed demonstration records:
 
 ```bash
 alembic upgrade head
 python -m app.seed
 python -m app.seed_codespaces
+```
+
+Run these seed commands only against a development or disposable demonstration database.
+
+Start the backend:
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-Run automated tests:
-
-```bash
-pytest -v
-```
+Local API: `http://localhost:8000`  
+Swagger UI: `http://localhost:8000/docs`
 
 ### 2. Frontend (React + Vite)
+
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend
@@ -125,4 +188,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173`. If your local frontend requires an API base URL configuration, use the frontend environment template and point it to `http://localhost:8000`.
+
+To use the live deployed application, no local installation or personal API key is necessary.
+
