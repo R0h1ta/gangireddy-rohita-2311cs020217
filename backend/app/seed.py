@@ -5,14 +5,14 @@ Creates clean evaluator test logins for all 3 roles (matching README.md & LoginP
   - Instructor: instructor@learnlens.demo / TeachPass123!  (Aditi Menon)
   - Student:    student@learnlens.demo    / StudyPass123!  (Aanya Kulkarni)
 
-Also retains legacy fictional demo accounts (@aistudylab.demo) used by automated tests:
-  - Admin:      admin@aistudylab.demo      / AdminPass123!
-  - Instructor: ananya.rao@aistudylab.demo / TeachPass123!
-  - Instructor: vikram.nair@aistudylab.demo / TeachPass123!
-  - Student:    aarav.mehta@aistudylab.demo / StudyPass123!
-  - Student:    diya.sharma@aistudylab.demo / StudyPass123!
-  - Student:    kabir.verma@aistudylab.demo / StudyPass123!
-  - Student:    meera.iyer@aistudylab.demo  / StudyPass123!
+Also seeds additional fictional demo accounts (@learnlens.demo) used across CS201/CS304/DS210 & automated tests:
+  - Admin:      riya.kapoor@learnlens.demo / AdminPass123!
+  - Instructor: ananya.rao@learnlens.demo  / TeachPass123!
+  - Instructor: vikram.nair@learnlens.demo / TeachPass123!
+  - Student:    aarav.mehta@learnlens.demo / StudyPass123!
+  - Student:    diya.sharma@learnlens.demo / StudyPass123!
+  - Student:    kabir.verma@learnlens.demo / StudyPass123!
+  - Student:    meera.iyer@learnlens.demo  / StudyPass123!
 """
 from __future__ import annotations
 
@@ -470,14 +470,14 @@ def seed_database() -> None:
         now = datetime.now(timezone.utc)
 
         # Users
-        admin = _get_or_create_user(db, "admin@aistudylab.demo", "Riya Kapoor", "AdminPass123!", UserRole.ADMIN)
-        inst1 = _get_or_create_user(db, "ananya.rao@aistudylab.demo", "Dr. Ananya Rao", "TeachPass123!", UserRole.INSTRUCTOR)
-        inst2 = _get_or_create_user(db, "vikram.nair@aistudylab.demo", "Prof. Vikram Nair", "TeachPass123!", UserRole.INSTRUCTOR)
+        admin = _get_or_create_user(db, "riya.kapoor@learnlens.demo", "Riya Kapoor", "AdminPass123!", UserRole.ADMIN)
+        inst1 = _get_or_create_user(db, "ananya.rao@learnlens.demo", "Dr. Ananya Rao", "TeachPass123!", UserRole.INSTRUCTOR)
+        inst2 = _get_or_create_user(db, "vikram.nair@learnlens.demo", "Prof. Vikram Nair", "TeachPass123!", UserRole.INSTRUCTOR)
 
-        s_aarav = _get_or_create_user(db, "aarav.mehta@aistudylab.demo", "Aarav Mehta", "StudyPass123!", UserRole.STUDENT)
-        s_diya = _get_or_create_user(db, "diya.sharma@aistudylab.demo", "Diya Sharma", "StudyPass123!", UserRole.STUDENT)
-        s_kabir = _get_or_create_user(db, "kabir.verma@aistudylab.demo", "Kabir Verma", "StudyPass123!", UserRole.STUDENT)
-        s_meera = _get_or_create_user(db, "meera.iyer@aistudylab.demo", "Meera Iyer", "StudyPass123!", UserRole.STUDENT)
+        s_aarav = _get_or_create_user(db, "aarav.mehta@learnlens.demo", "Aarav Mehta", "StudyPass123!", UserRole.STUDENT)
+        s_diya = _get_or_create_user(db, "diya.sharma@learnlens.demo", "Diya Sharma", "StudyPass123!", UserRole.STUDENT)
+        s_kabir = _get_or_create_user(db, "kabir.verma@learnlens.demo", "Kabir Verma", "StudyPass123!", UserRole.STUDENT)
+        s_meera = _get_or_create_user(db, "meera.iyer@learnlens.demo", "Meera Iyer", "StudyPass123!", UserRole.STUDENT)
 
         # Courses
         cs201 = Course(

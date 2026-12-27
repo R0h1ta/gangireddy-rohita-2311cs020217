@@ -72,7 +72,7 @@ def test_health_endpoint(client: TestClient):
 
 
 def test_rbac_blocks_unauthorized_roles(client: TestClient):
-    student_hdr = login_token(client, "aarav.mehta@aistudylab.demo", "StudyPass123!")
+    student_hdr = login_token(client, "aarav.mehta@learnlens.demo", "StudyPass123!")
     assert client.get("/api/admin/users", headers=student_hdr).status_code == 403
     assert client.get("/api/questions", headers=student_hdr).status_code == 403
     assert client.get("/api/analytics/instructor/dashboard", headers=student_hdr).status_code == 403
@@ -81,14 +81,14 @@ def test_rbac_blocks_unauthorized_roles(client: TestClient):
 
 def test_students_see_only_enrolled_courses(client: TestClient):
     # Meera is enrolled ONLY in CS304, NOT DS210 or CS201
-    meera_hdr = login_token(client, "meera.iyer@aistudylab.demo", "StudyPass123!")
+    meera_hdr = login_token(client, "meera.iyer@learnlens.demo", "StudyPass123!")
     res = client.get("/api/courses", headers=meera_hdr)
     assert res.status_code == 200
     codes = [c["code"] for c in res.json()]
     assert codes == ["CS304"]
 
     # Trying to access DS210 directly returns 403
-    admin_hdr = login_token(client, "admin@aistudylab.demo", "AdminPass123!")
+    admin_hdr = login_token(client, "riya.kapoor@learnlens.demo", "AdminPass123!")
     all_courses = client.get("/api/courses", headers=admin_hdr).json()
     ds210 = next(c for c in all_courses if c["code"] == "DS210")
     assert client.get(f"/api/courses/{ds210['id']}", headers=meera_hdr).status_code == 403
@@ -96,7 +96,7 @@ def test_students_see_only_enrolled_courses(client: TestClient):
 
 
 def test_only_approved_questions_can_be_published(client: TestClient):
-    inst_hdr = login_token(client, "ananya.rao@aistudylab.demo", "TeachPass123!")
+    inst_hdr = login_token(client, "ananya.rao@learnlens.demo", "TeachPass123!")
     pending_qs = client.get("/api/questions?status=pending_review", headers=inst_hdr).json()
     assert len(pending_qs) > 0
     pq = pending_qs[0]
@@ -118,7 +118,7 @@ def test_only_approved_questions_can_be_published(client: TestClient):
 
 
 def test_timer_persists_no_duplicates_answers_hidden_and_recommendations(client: TestClient):
-    aarav_hdr = login_token(client, "aarav.mehta@aistudylab.demo", "StudyPass123!")
+    aarav_hdr = login_token(client, "aarav.mehta@learnlens.demo", "StudyPass123!")
     assessments = client.get("/api/assessments", headers=aarav_hdr).json()
 
     # DS210 checkpoint has results_released=False and Aarav hasn't taken it yet
@@ -209,7 +209,7 @@ def test_timer_persists_no_duplicates_answers_hidden_and_recommendations(client:
     assert restart.status_code == 409
 
     # 5. Once instructor/admin releases results, score, answers & <50% recommendation appear!
-    admin_hdr = login_token(client, "admin@aistudylab.demo", "AdminPass123!")
+    admin_hdr = login_token(client, "riya.kapoor@learnlens.demo", "AdminPass123!")
     rel = client.patch(
         f"/api/assessments/{ds_test['id']}",
         headers=admin_hdr,
@@ -229,7 +229,7 @@ def test_timer_persists_no_duplicates_answers_hidden_and_recommendations(client:
 
 
 def test_duplicate_recommendations_are_deduplicated_and_dismissed_together(client: TestClient):
-    aarav_hdr = login_token(client, "aarav.mehta@aistudylab.demo", "StudyPass123!")
+    aarav_hdr = login_token(client, "aarav.mehta@learnlens.demo", "StudyPass123!")
     aarav_id = client.get("/api/auth/me", headers=aarav_hdr).json()["id"]
     with SessionLocal() as db:
         existing = db.scalar(
@@ -286,7 +286,7 @@ def test_duplicate_recommendations_are_deduplicated_and_dismissed_together(clien
 
 
 def test_real_analytics_and_csv_exports(client: TestClient):
-    inst_hdr = login_token(client, "ananya.rao@aistudylab.demo", "TeachPass123!")
+    inst_hdr = login_token(client, "ananya.rao@learnlens.demo", "TeachPass123!")
     dash = client.get("/api/analytics/instructor/dashboard", headers=inst_hdr)
     assert dash.status_code == 200
     body = dash.json()
