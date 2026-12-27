@@ -13,16 +13,46 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+const USER_CACHE_KEY = 'learnlens_user_cache'
+
+function readCachedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object' && parsed.id && parsed.role) {
+      return parsed as User
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+  return null
+}
+
+function writeCachedUser(user: User | null) {
+  try {
+    if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user))
+    else localStorage.removeItem(USER_CACHE_KEY)
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const initialToken = getToken()
+  const initialCachedUser = initialToken ? readCachedUser() : null
+
+  const [user, setUser] = useState<User | null>(initialCachedUser)
+  // Only block with a loading state if we have a token AND no cached user yet.
+  // First-time visitors (no token) render /login IMMEDIATELY on frame 1 (0ms).
+  const [loading, setLoading] = useState<boolean>(() => Boolean(initialToken && !initialCachedUser))
   const [slowStart, setSlowStart] = useState(false)
   const [authError, setAuthError] = useState('')
 
   const refreshUser = async () => {
     const token = getToken()
     if (!token) {
+      writeCachedUser(null)
       setUser(null)
       setAuthError('')
       setSlowStart(false)
@@ -30,46 +60,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
-    setLoading(true)
+    const hadCachedUser = Boolean(readCachedUser())
+    if (!hadCachedUser) {
+      setLoading(true)
+    }
     setAuthError('')
     setSlowStart(false)
-    const slowTimer = window.setTimeout(() => setSlowStart(true), 3500)
+    const slowTimer = !hadCachedUser ? window.setTimeout(() => setSlowStart(true), 3500) : null
 
     try {
       let me: User | null = null
       let lastErr: any = null
-      // Retry once automatically on transient cold-start timeouts / 502 / 503
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          me = await apiFetch<User>('/api/auth/me', { timeoutMs: 50_000 })
+          me = await apiFetch<User>('/api/auth/me', { timeoutMs: 30_000 })
           break
         } catch (err: any) {
           lastErr = err
           const isAuthRejection =
             err instanceof ApiError && (err.status === 401 || err.status === 403)
           if (isAuthRejection || attempt === 1) throw err
-          setSlowStart(true)
-          await new Promise((r) => window.setTimeout(r, 2000))
+          if (!hadCachedUser) setSlowStart(true)
+          await new Promise((r) => window.setTimeout(r, 1500))
         }
       }
       if (!me) throw lastErr || new Error('Unable to verify session.')
+      writeCachedUser(me)
       setUser(me)
       setAuthError('')
     } catch (err: any) {
       // Only clear saved login on real auth rejection (401/403).
-      // Keep the token on cold-start timeouts or 502/503/network glitches so users can simply retry!
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         setToken(null)
+        writeCachedUser(null)
         setUser(null)
         setAuthError('')
-      } else {
-        setAuthError(
-          err?.message ||
-            'Unable to reach the server right now. It may still be waking up — please retry.'
-        )
+      } else if (!hadCachedUser) {
+        // No cached profile to show: fall back cleanly to Sign In instead of trapping on a retry screen
+        setToken(null)
+        writeCachedUser(null)
+        setUser(null)
+        setAuthError('')
       }
     } finally {
-      window.clearTimeout(slowTimer)
+      if (slowTimer !== null) window.clearTimeout(slowTimer)
       setSlowStart(false)
       setLoading(false)
     }
@@ -86,6 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       timeoutMs: 65_000,
     })
     setToken(res.access_token)
+    writeCachedUser(res.user)
     setUser(res.user)
     setAuthError('')
     return res.user
@@ -93,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setToken(null)
+    writeCachedUser(null)
     setUser(null)
     setAuthError('')
   }
