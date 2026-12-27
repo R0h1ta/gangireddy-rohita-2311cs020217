@@ -33,6 +33,9 @@ export interface User {
   avatar_url?: string | null
   profile?: UserProfile
   created_at: string
+  courses_count?: number | null
+  tests_taken?: number | null
+  avg_score_pct?: number | null
 }
 
 export interface TokenResponse {

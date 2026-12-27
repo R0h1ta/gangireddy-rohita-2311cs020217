@@ -50,6 +50,12 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
+class AdminUserSummaryOut(UserOut):
+    courses_count: int | None = None
+    tests_taken: int | None = None
+    avg_score_pct: float | None = None
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

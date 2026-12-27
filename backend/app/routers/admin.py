@@ -5,27 +5,27 @@ import io
 import re
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import require_roles
-from app.models import Assessment, AssessmentAttempt, Course, Enrollment, User, UserRole
-from app.schemas import UserCreate, UserOut, UserUpdate
+from app.models import Assessment, AssessmentAttempt, AttemptStatus, Course, Enrollment, User, UserRole
+from app.schemas import AdminUserSummaryOut, UserCreate, UserOut, UserUpdate
 from app.security import hash_password
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
 
-@router.get("/users", response_model=list[UserOut])
+@router.get("/users", response_model=list[AdminUserSummaryOut])
 def list_users(
     role: UserRole | None = None,
     search: str | None = Query(default=None, max_length=120),
     is_active: bool | None = None,
     db: Session = Depends(get_db),
     _: User = Depends(require_roles(UserRole.ADMIN)),
-) -> list[UserOut]:
+) -> list[AdminUserSummaryOut]:
     stmt = select(User).order_by(User.role, User.full_name)
     if role is not None:
         stmt = stmt.where(User.role == role)
@@ -35,7 +35,77 @@ def list_users(
         q = f"%{search.strip()}%"
         stmt = stmt.where(or_(User.full_name.ilike(q), User.email.ilike(q)))
     users = db.scalars(stmt).all()
-    return [UserOut.model_validate(u) for u in users]
+    if not users:
+        return []
+
+    user_ids = [u.id for u in users]
+
+    # Grouped SQL stats (zero N+1)
+    taught_map = {
+        uid: int(cnt)
+        for uid, cnt in db.execute(
+            select(Course.instructor_id, func.count(Course.id))
+            .where(Course.instructor_id.in_(user_ids))
+            .group_by(Course.instructor_id)
+        ).all()
+        if uid is not None
+    }
+    enrolled_map = {
+        uid: int(cnt)
+        for uid, cnt in db.execute(
+            select(Enrollment.student_id, func.count(Enrollment.id))
+            .where(Enrollment.student_id.in_(user_ids))
+            .group_by(Enrollment.student_id)
+        ).all()
+    }
+    attempt_stats = {
+        uid: (int(cnt), round(float(avg_pct), 1) if avg_pct is not None else None)
+        for uid, cnt, avg_pct in db.execute(
+            select(
+                AssessmentAttempt.student_id,
+                func.count(AssessmentAttempt.id),
+                func.avg(AssessmentAttempt.percentage),
+            )
+            .where(
+                AssessmentAttempt.student_id.in_(user_ids),
+                AssessmentAttempt.status.in_([AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED]),
+            )
+            .group_by(AssessmentAttempt.student_id)
+        ).all()
+    }
+
+    out: list[AdminUserSummaryOut] = []
+    for u in users:
+        base = UserOut.model_validate(u).model_dump()
+        if u.role == UserRole.STUDENT:
+            tests_cnt, avg_pct = attempt_stats.get(u.id, (0, None))
+            out.append(
+                AdminUserSummaryOut(
+                    **base,
+                    courses_count=enrolled_map.get(u.id, 0),
+                    tests_taken=tests_cnt,
+                    avg_score_pct=avg_pct,
+                )
+            )
+        elif u.role == UserRole.INSTRUCTOR:
+            out.append(
+                AdminUserSummaryOut(
+                    **base,
+                    courses_count=taught_map.get(u.id, 0),
+                    tests_taken=None,
+                    avg_score_pct=None,
+                )
+            )
+        else:
+            out.append(
+                AdminUserSummaryOut(
+                    **base,
+                    courses_count=None,
+                    tests_taken=None,
+                    avg_score_pct=None,
+                )
+            )
+    return out
 
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)

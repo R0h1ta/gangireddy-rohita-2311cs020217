@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Download, Plus, Search, Trash2, Upload, UserCheck, UserX } from 'lucide-react'
+import { Download, Plus, Search, Upload } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
 import type { User, UserRole } from '../../types'
 import { useAuth } from '../../contexts/AuthContext'
@@ -18,6 +18,13 @@ export function AdminUsersPage() {
   const [success, setSuccess] = useState('')
 
   const [createOpen, setCreateOpen] = useState(false)
+  const [editUser, setEditUser] = useState<User | null>(null)
+  const [editForm, setEditForm] = useState({
+    full_name: '',
+    role: 'student' as UserRole,
+    password: '',
+  })
+  const [savingEdit, setSavingEdit] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkFile, setBulkFile] = useState<File | null>(null)
   const [bulkDefaultRole, setBulkDefaultRole] = useState<UserRole>('student')
@@ -104,10 +111,56 @@ export function AdminUsersPage() {
         method: 'PATCH',
         body: JSON.stringify({ is_active: !u.is_active }),
       })
-      setUsers((prev) => prev.map((x) => (x.id === u.id ? updated : x)))
+      setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, ...updated } : x)))
     } catch (e: any) {
       setError(e.message)
     }
+  }
+
+  const openEditModal = (u: User) => {
+    setError('')
+    setEditUser(u)
+    setEditForm({ full_name: u.full_name, role: u.role, password: '' })
+  }
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editUser) return
+    setSavingEdit(true)
+    setError('')
+    try {
+      const payload: Record<string, any> = {
+        full_name: editForm.full_name.trim(),
+        role: editForm.role,
+      }
+      if (editForm.password.trim()) {
+        payload.password = editForm.password.trim()
+      }
+      await apiFetch<User>(`/api/admin/users/${editUser.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      })
+      setEditUser(null)
+      setSuccess('User updated.')
+      await loadUsers()
+    } catch (e: any) {
+      setError(e.message)
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
+  const formatJoined = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+
+  const scoreColorClass = (pct: number) => {
+    if (pct >= 70) return 'text-emerald-600'
+    if (pct >= 50) return 'text-amber-600'
+    return 'text-rose-600'
   }
 
   const handleDelete = async (u: User) => {
@@ -219,61 +272,164 @@ export function AdminUsersPage() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50/80 border-b border-slate-100 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-5 py-3.5">User</th>
+                <th className="px-4 py-3.5">Role</th>
+                <th className="px-4 py-3.5 text-center">Courses</th>
+                <th className="px-4 py-3.5 text-center">Tests Taken</th>
+                <th className="px-4 py-3.5 text-center">Avg Score</th>
+                <th className="px-4 py-3.5">Joined</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {users.map((u) => {
-                const isSelf = u.id === currentAdmin?.id
-                return (
-                  <tr key={u.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-medium text-navy">{u.full_name}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.email}</td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                        u.role === 'admin'
-                          ? 'bg-navy text-white'
-                          : u.role === 'instructor'
-                          ? 'bg-amberbrand-light text-navy-dark'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold ${u.is_active ? 'text-emerald-700' : 'text-rose-600'}`}>
-                        {u.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {!isSelf && (
+              {users.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-5 py-10 text-center text-sm text-slate-500">
+                    No users match your search.
+                  </td>
+                </tr>
+              ) : (
+                users.map((u) => {
+                  const isSelf = u.id === currentAdmin?.id
+                  const roleBadgeClass =
+                    u.role === 'admin'
+                      ? 'bg-navy-50 text-navy border border-navy/15'
+                      : u.role === 'instructor'
+                      ? 'bg-amberbrand-light text-amber-900 border border-amberbrand/40'
+                      : 'bg-slate-100 text-slate-700 border border-slate-200'
+                  const roleLabel =
+                    u.role === 'admin'
+                      ? 'Admin'
+                      : u.role === 'instructor'
+                      ? 'Instructor'
+                      : 'Student'
+
+                  return (
+                    <tr key={u.id} className="hover:bg-slate-50/60 transition">
+                      <td className="px-5 py-3.5 min-w-[210px]">
+                        <p className="font-semibold text-navy leading-snug">{u.full_name}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{u.email}</p>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${roleBadgeClass}`}>
+                          {roleLabel}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center text-slate-700 font-medium whitespace-nowrap">
+                        {u.courses_count !== null && u.courses_count !== undefined ? u.courses_count : '—'}
+                      </td>
+                      <td className="px-4 py-3.5 text-center text-slate-700 font-medium whitespace-nowrap">
+                        {u.tests_taken !== null && u.tests_taken !== undefined ? u.tests_taken : '—'}
+                      </td>
+                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                        {u.avg_score_pct !== null && u.avg_score_pct !== undefined ? (
+                          <span className={`font-bold ${scoreColorClass(u.avg_score_pct)}`}>
+                            {u.avg_score_pct}%
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                        {formatJoined(u.created_at)}
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          u.is_active
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        }`}>
+                          {u.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
-                            onClick={() => toggleActive(u)}
-                            className="btn-secondary py-1 px-2.5 text-xs"
-                            title={u.is_active ? 'Deactivate' : 'Activate'}
+                            onClick={() => openEditModal(u)}
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-navy/30 transition"
                           >
-                            {u.is_active ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                            Edit
                           </button>
-                          <button onClick={() => handleDelete(u)} className="btn-danger py-1 px-2.5 text-xs" title="Delete">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {!isSelf && (
+                            <>
+                              <button
+                                onClick={() => toggleActive(u)}
+                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-navy/30 transition"
+                              >
+                                {u.is_active ? 'Deactivate' : 'Activate'}
+                              </button>
+                              <button
+                                onClick={() => handleDelete(u)}
+                                className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </div>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Edit User Modal */}
+      <Modal open={!!editUser} title="Edit User" onClose={() => setEditUser(null)}>
+        <form onSubmit={handleSaveEdit} className="space-y-4">
+          <div>
+            <label className="label-text">Full Name</label>
+            <input
+              value={editForm.full_name}
+              onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+              className="input-field"
+              required
+            />
+          </div>
+          <div>
+            <label className="label-text">Email</label>
+            <input value={editUser?.email || ''} className="input-field bg-slate-50 text-slate-500" disabled />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="label-text">Role</label>
+              <select
+                value={editForm.role}
+                onChange={(e) => setEditForm({ ...editForm, role: e.target.value as UserRole })}
+                className="input-field"
+                disabled={editUser?.id === currentAdmin?.id}
+              >
+                <option value="student">Student</option>
+                <option value="instructor">Instructor</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label className="label-text">Reset Password (optional)</label>
+              <input
+                type="password"
+                minLength={8}
+                placeholder="Leave blank to keep current"
+                value={editForm.password}
+                onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+                className="input-field"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setEditUser(null)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={savingEdit} className="btn-primary">
+              {savingEdit ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal open={createOpen} title="Create New User" onClose={() => setCreateOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
