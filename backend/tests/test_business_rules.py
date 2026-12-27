@@ -326,3 +326,69 @@ def test_nemotron_json_parser_strips_think_blocks_and_fences():
     assert norm is not None
     assert norm["correct_option"] == "B"
     assert norm["difficulty"] == "easy"
+
+
+def test_learnlens_demo_seed_matches_docs_and_is_idempotent(client: TestClient):
+    from app.models import Assessment, Course, Enrollment, LessonProgress, User
+    from app.seed import seed_database
+
+    # 1. All 3 @learnlens.demo evaluator accounts work on a fresh install
+    admin_hdr = login_token(client, "admin@learnlens.demo", "AdminPass123!")
+    inst_hdr = login_token(client, "instructor@learnlens.demo", "TeachPass123!")
+    stu_hdr = login_token(client, "student@learnlens.demo", "StudyPass123!")
+
+    assert client.get("/api/auth/me", headers=admin_hdr).json()["full_name"] == "Elena Brooks"
+    assert client.get("/api/auth/me", headers=inst_hdr).json()["full_name"] == "Aditi Menon"
+    assert client.get("/api/auth/me", headers=stu_hdr).json()["full_name"] == "Aanya Kulkarni"
+
+    # 2. Enrollment isolation: Aanya sees ONLY LL101 and gets 403 on LL202
+    courses = client.get("/api/courses", headers=stu_hdr).json()
+    assert [c["code"] for c in courses] == ["LL101"]
+    ll101_id = courses[0]["id"]
+    with SessionLocal() as db:
+        ll202 = db.scalar(select(Course).where(Course.code == "LL202"))
+        assert ll202 is not None
+        ll202_id = ll202.id
+    assert client.get(f"/api/courses/{ll202_id}", headers=stu_hdr).status_code == 403
+
+    # 3. Real analytics trend (25% -> 75% -> 100%) and single <50% Arrays & Hashing recommendation
+    dash = client.get("/api/analytics/student/dashboard", headers=stu_hdr).json()
+    trend_scores = [p["percentage"] for p in sorted(dash["recent_results"], key=lambda x: x["submitted_at"])]
+    assert trend_scores == [25.0, 75.0, 100.0], f"Unexpected trend scores: {trend_scores}"
+    recs = client.get("/api/recommendations", headers=stu_hdr).json()
+    assert len(recs) == 1
+    assert recs[0]["topic"] == "Arrays & Hashing"
+    assert recs[0]["score_percentage"] == 25.0
+
+    # 4. Curriculum: 3 chapters, 5 lessons, 2 completed
+    curr = client.get(f"/api/curriculum/courses/{ll101_id}", headers=stu_hdr).json()
+    assert len(curr["chapters"]) == 3
+    assert curr["lessons_count"] == 5
+    assert curr["completed_count"] == 2
+    with SessionLocal() as db:
+        user_count_before = len(db.scalars(select(User)).all())
+        course_count_before = len(db.scalars(select(Course)).all())
+        enrollment_count_before = len(db.scalars(select(Enrollment)).all())
+        assessment_count_before = len(db.scalars(select(Assessment)).all())
+        progress_count_before = len(db.scalars(select(LessonProgress)).all())
+
+    # 5. Midterm is untaken and results_released is False
+    assessments = client.get(f"/api/assessments?course_id={ll101_id}", headers=stu_hdr).json()
+    midterm = next(a for a in assessments if a["title"] == "Midterm: Python & Algorithms")
+    assert midterm["results_released"] is False
+    assert midterm["my_attempt"] is None
+
+    # 6. Pending AI draft MCQs exist for Aditi Menon to review
+    pending = client.get(
+        f"/api/questions?course_id={ll101_id}&status=pending_review", headers=inst_hdr
+    ).json()
+    assert len(pending) == 2
+
+    # 7. Re-running seed_database() is strictly idempotent (zero duplicates!)
+    seed_database()
+    with SessionLocal() as db:
+        assert len(db.scalars(select(User)).all()) == user_count_before
+        assert len(db.scalars(select(Course)).all()) == course_count_before
+        assert len(db.scalars(select(Enrollment)).all()) == enrollment_count_before
+        assert len(db.scalars(select(Assessment)).all()) == assessment_count_before
+        assert len(db.scalars(select(LessonProgress)).all()) == progress_count_before

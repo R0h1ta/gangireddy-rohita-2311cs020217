@@ -20,14 +20,14 @@ from app.models import (
 def seed_codespaces() -> None:
     db = SessionLocal()
     try:
-        if db.scalar(select(CodingProblem).limit(1)):
-            print("CodeSpaces demo problems already present; skipping.")
-            return
-
         cs201 = db.scalar(select(Course).where(Course.code == "CS201"))
         ds210 = db.scalar(select(Course).where(Course.code == "DS210"))
         if not cs201:
             print("Courses not seeded yet; run `python -m app.seed` first.")
+            return
+
+        if db.scalar(select(CodingProblem).where(CodingProblem.course_id == cs201.id).limit(1)):
+            print("CodeSpaces demo problems already present; skipping.")
             return
 
         now = datetime.now(timezone.utc)
