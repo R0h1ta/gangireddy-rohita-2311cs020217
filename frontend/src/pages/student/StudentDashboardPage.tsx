@@ -19,6 +19,7 @@ import type { Course, StudentDashboard, StudentOverallReport } from '../../types
 import { useAuth } from '../../contexts/AuthContext'
 import { Alert, LoadingSpinner } from '../../components/UI'
 import { LearningProgressChart } from '../../components/LearningProgressChart'
+import { TopicPerformanceChart } from '../../components/TopicPerformanceChart'
 
 export function StudentDashboardPage() {
   const { user } = useAuth()
@@ -171,6 +172,9 @@ export function StudentDashboardPage() {
 
             {/* Learning Progress Visualization (real released assessment scores over time) */}
             <LearningProgressChart assessments={report.assessments} />
+
+            {/* Topic-wise Performance Bar Chart (from released results, dashed 50% threshold) */}
+            <TopicPerformanceChart topics={data.topic_performance} />
 
             {/* Courses in Progress */}
             <div className="card p-5 sm:p-6 space-y-4">
