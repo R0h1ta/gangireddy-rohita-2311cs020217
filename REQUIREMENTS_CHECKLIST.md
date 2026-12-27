@@ -1,4 +1,4 @@
-# AIStudyLab — Requirement Checklist
+# LearnLens — Requirement Checklist
 
 | # | Requirement | Status | Implementation Notes |
 | --- | --- | --- | --- |

@@ -102,7 +102,7 @@ def export_attempts_csv(
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="aistudylab-performance-report.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="learnlens-performance-report.csv"'},
     )
 
 
@@ -153,6 +153,6 @@ def export_topics_csv(
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="aistudylab-topic-analysis.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="learnlens-topic-analysis.csv"'},
     )
 

@@ -27,7 +27,7 @@ from app.routers import (
 settings = get_settings()
 
 app = FastAPI(
-    title="AIStudyLab API",
+    title="LearnLens API",
     description="Student Learning and Performance Analytics Platform (FastAPI + PostgreSQL + NVIDIA Nemotron AI)",
     version="1.0.0",
 )
@@ -61,7 +61,7 @@ app.include_router(live_classes.router)
 @app.get("/")
 def root() -> dict:
     return {
-        "name": "AIStudyLab API",
+        "name": "LearnLens API",
         "status": "running",
         "docs": "/docs",
     }
