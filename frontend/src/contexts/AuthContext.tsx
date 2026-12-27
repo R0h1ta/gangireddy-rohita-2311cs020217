@@ -36,7 +36,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const slowTimer = window.setTimeout(() => setSlowStart(true), 3500)
 
     try {
-      const me = await apiFetch<User>('/api/auth/me', { timeoutMs: 45_000 })
+      let me: User | null = null
+      let lastErr: any = null
+      // Retry once automatically on transient cold-start timeouts / 502 / 503
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          me = await apiFetch<User>('/api/auth/me', { timeoutMs: 50_000 })
+          break
+        } catch (err: any) {
+          lastErr = err
+          const isAuthRejection =
+            err instanceof ApiError && (err.status === 401 || err.status === 403)
+          if (isAuthRejection || attempt === 1) throw err
+          setSlowStart(true)
+          await new Promise((r) => window.setTimeout(r, 2000))
+        }
+      }
+      if (!me) throw lastErr || new Error('Unable to verify session.')
       setUser(me)
       setAuthError('')
     } catch (err: any) {
