@@ -12,6 +12,7 @@ from app.models import (
     AssessmentCodingProblem,
     AssessmentQuestion,
     AssessmentStatus,
+    AttemptStatus,
     CodingProblem,
     Course,
     Enrollment,
@@ -169,6 +170,43 @@ def _serialize_assessment(
         or 0
     )
 
+    enrolled_count = 0
+    flags_count = 0
+    average_score_pct = None
+    pass_rate_pct = None
+    if current_user.role != UserRole.STUDENT:
+        enrolled_count = int(
+            db.scalar(
+                select(func.count(Enrollment.id)).where(Enrollment.course_id == assessment.course_id)
+            )
+            or 0
+        )
+        flags_count = int(
+            db.scalar(
+                select(func.count(AssessmentAttempt.id)).where(
+                    AssessmentAttempt.assessment_id == assessment.id,
+                    or_(
+                        AssessmentAttempt.tab_switch_warnings > 0,
+                        AssessmentAttempt.termination_reason.ilike("%tab%"),
+                        AssessmentAttempt.termination_reason.ilike("%fullscreen%"),
+                    ),
+                )
+            )
+            or 0
+        )
+        completed_attempts = db.scalars(
+            select(AssessmentAttempt).where(
+                AssessmentAttempt.assessment_id == assessment.id,
+                AssessmentAttempt.status.in_([AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED]),
+                AssessmentAttempt.percentage.is_not(None),
+            )
+        ).all()
+        if completed_attempts:
+            avg_val = sum(float(x.percentage or 0.0) for x in completed_attempts) / len(completed_attempts)
+            passed_cnt = sum(1 for x in completed_attempts if x.passed)
+            average_score_pct = round(avg_val, 1)
+            pass_rate_pct = round((passed_cnt / len(completed_attempts)) * 100.0, 1)
+
     my_attempt_summary = None
     if current_user.role == UserRole.STUDENT:
         att = db.scalar(
@@ -208,6 +246,10 @@ def _serialize_assessment(
         mcq_count=int(mcq_count),
         coding_count=int(coding_count),
         attempt_count=int(attempt_count) if current_user.role != UserRole.STUDENT else 0,
+        enrolled_count=enrolled_count,
+        flags_count=flags_count,
+        average_score_pct=average_score_pct,
+        pass_rate_pct=pass_rate_pct,
         created_at=assessment.created_at,
         updated_at=assessment.updated_at,
         my_attempt=my_attempt_summary,

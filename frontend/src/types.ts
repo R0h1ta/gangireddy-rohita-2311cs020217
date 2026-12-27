@@ -137,6 +137,10 @@ export interface Assessment {
   mcq_count?: number
   coding_count?: number
   attempt_count: number
+  enrolled_count?: number
+  flags_count?: number
+  average_score_pct?: number | null
+  pass_rate_pct?: number | null
   created_at: string
   updated_at: string
   my_attempt: StudentAttemptSummary | null

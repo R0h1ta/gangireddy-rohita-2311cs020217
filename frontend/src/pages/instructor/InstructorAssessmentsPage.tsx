@@ -636,98 +636,196 @@ export function InstructorAssessmentsPage() {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3.5">
-              {filteredAssessments.map((a) => {
-                const mcqCount = a.mcq_count ?? a.question_count
-                const codingCount = a.coding_count ?? 0
-                return (
-                  <div key={a.id} className="card p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                        <span className="rounded-md bg-navy px-2 py-0.5 text-[11px] font-semibold text-white">
-                          {a.course_code}
-                        </span>
-                        <StatusBadge status={a.status} />
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${a.results_released ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                            }`}
-                        >
-                          {a.results_released ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                          {a.results_released ? 'Results Released' : 'Answers Hidden'}
-                        </span>
-                      </div>
+            <div className="card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50/80 border-b border-slate-100 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3.5">Assessment</th>
+                      <th className="px-3 py-3.5">Course</th>
+                      <th className="px-3 py-3.5 text-center">Questions</th>
+                      <th className="px-3 py-3.5 whitespace-nowrap">Duration</th>
+                      <th className="px-3 py-3.5 text-center whitespace-nowrap">Pass Mark</th>
+                      <th className="px-3 py-3.5">Status</th>
+                      <th className="px-3 py-3.5">Results</th>
+                      <th className="px-3 py-3.5 text-center">Flags</th>
+                      <th className="px-3 py-3.5 text-center">Submissions</th>
+                      <th className="px-3 py-3.5 text-center">Average</th>
+                      <th className="px-3 py-3.5 text-center whitespace-nowrap">Pass Rate</th>
+                      <th className="px-3 py-3.5 whitespace-nowrap">Created</th>
+                      <th className="px-4 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredAssessments.map((a) => {
+                      const mcqCount = a.mcq_count ?? a.question_count
+                      const codingCount = a.coding_count ?? 0
+                      const totalQ = a.question_count
+                      const passPct = a.total_marks > 0 ? Math.round((a.passing_marks / a.total_marks) * 100) : 0
+                      const flagsCount = a.flags_count ?? 0
+                      const enrolledCount = a.enrolled_count ?? 0
+                      const avgScore = a.average_score_pct ?? null
+                      const passRate = a.pass_rate_pct ?? null
+                      const createdText = new Date(a.created_at).toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                      const scoreColor = (v: number) =>
+                        v >= 70 ? 'text-emerald-600' : v >= 50 ? 'text-amber-600' : 'text-rose-600'
+                      const statusPill =
+                        a.status === 'published'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : a.status === 'draft'
+                          ? 'bg-amberbrand-light text-amber-900 border border-amberbrand/40'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      const statusText =
+                        a.status === 'published' ? 'Published' : a.status === 'draft' ? 'Draft' : 'Closed'
 
-                      <h2 className="text-lg font-bold text-navy">{a.title}</h2>
-                      {a.description && (
-                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{a.description}</p>
-                      )}
-
-                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-navy-50 px-2.5 py-1 font-semibold text-navy">
-                          <HelpCircle className="h-3.5 w-3.5" /> {mcqCount} MCQ{mcqCount === 1 ? '' : 's'}
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-amberbrand-light/80 px-2.5 py-1 font-semibold text-navy-dark">
-                          <Code2 className="h-3.5 w-3.5 text-amberbrand-dark" /> {codingCount} Coding
-                        </span>
-                        <span className="text-slate-500">
-                          {a.duration_minutes} mins · Total {a.total_marks} marks (Pass: {a.passing_marks}) · {a.attempt_count} submission{a.attempt_count === 1 ? '' : 's'}
-                        </span>
-                        {a.due_at && (
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 font-semibold text-rose-700">
-                            <CalendarDays className="h-3.5 w-3.5" />
-                            Due {new Date(a.due_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 lg:pt-0">
-                      <button onClick={() => openEdit(a.id)} className="btn-secondary py-1.5 px-3 text-xs">
-                        <Edit3 className="h-3.5 w-3.5" /> Edit Questions
-                      </button>
-                      <button
-                        onClick={() => openExtendDeadline(a)}
-                        className="btn-secondary py-1.5 px-3 text-xs"
-                        title="Extend or change deadline"
-                      >
-                        <CalendarDays className="h-3.5 w-3.5 text-amberbrand-dark" /> Extend Deadline
-                      </button>
-                      {a.status === 'draft' && (
-                        <button
-                          onClick={() => patchAssessment(a.id, { status: 'published' }, `"${a.title}" is now published.`)}
-                          className="btn-amber py-1.5 px-3 text-xs"
-                        >
-                          <Rocket className="h-3.5 w-3.5" /> Publish
-                        </button>
-                      )}
-                      {a.status === 'published' && (
-                        <button
-                          onClick={() => patchAssessment(a.id, { status: 'closed' }, `"${a.title}" closed.`)}
-                          className="btn-secondary py-1.5 px-3 text-xs"
-                        >
-                          Close
-                        </button>
-                      )}
-                      <button
-                        onClick={() =>
-                          patchAssessment(
-                            a.id,
-                            { results_released: !a.results_released },
-                            a.results_released ? 'Results hidden from students.' : 'Results & answer keys released!'
-                          )
-                        }
-                        className="btn-secondary py-1.5 px-3 text-xs"
-                      >
-                        {a.results_released ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                        {a.results_released ? 'Hide Results' : 'Release Results'}
-                      </button>
-                      <button onClick={() => handleDeleteAssessment(a.id)} className="btn-danger py-1.5 px-2.5 text-xs" title="Delete assessment">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
+                      return (
+                        <tr key={a.id} className="hover:bg-slate-50/60 transition align-middle">
+                          <td className="px-5 py-3.5 min-w-[180px] max-w-[240px]">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(a.id)}
+                              className="text-left font-semibold text-navy hover:text-navy-light hover:underline leading-snug"
+                            >
+                              {a.title}
+                            </button>
+                            {a.due_at && (
+                              <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-rose-600">
+                                <CalendarDays className="h-3 w-3" />
+                                Due {new Date(a.due_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-3 py-3.5 font-medium text-slate-700 whitespace-nowrap">
+                            {a.course_code}
+                          </td>
+                          <td className="px-3 py-3.5 text-center whitespace-nowrap">
+                            <span className="font-semibold text-navy">{totalQ}</span>
+                            {codingCount > 0 && (
+                              <p className="text-[10px] text-slate-400">
+                                {mcqCount} MCQ · {codingCount} Code
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-3 py-3.5 text-slate-600 whitespace-nowrap">
+                            {a.duration_minutes} min
+                          </td>
+                          <td className="px-3 py-3.5 text-center text-slate-700 whitespace-nowrap">
+                            {passPct}%
+                          </td>
+                          <td className="px-3 py-3.5 whitespace-nowrap">
+                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusPill}`}>
+                              {statusText}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3.5 whitespace-nowrap">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                a.results_released
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+                              }`}
+                            >
+                              {a.results_released ? 'Released' : 'Hidden'}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3.5 text-center whitespace-nowrap">
+                            {flagsCount > 0 ? (
+                              <span
+                                className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md bg-rose-50 border border-rose-200 px-1.5 text-xs font-bold text-rose-600"
+                                title={`${flagsCount} attempt(s) with tab-switch or fullscreen warnings`}
+                              >
+                                {flagsCount}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 font-medium">0</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3.5 text-center text-slate-700 whitespace-nowrap">
+                            {enrolledCount > 0 ? `${a.attempt_count} of ${enrolledCount}` : a.attempt_count}
+                          </td>
+                          <td className="px-3 py-3.5 text-center whitespace-nowrap">
+                            {avgScore !== null ? (
+                              <span className={`font-bold ${scoreColor(avgScore)}`}>{avgScore}%</span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3.5 text-center whitespace-nowrap">
+                            {passRate !== null ? (
+                              <span className={`font-bold ${scoreColor(passRate)}`}>{passRate}%</span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3.5 text-slate-600 whitespace-nowrap">
+                            {createdText}
+                          </td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                onClick={() => openEdit(a.id)}
+                                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 hover:text-navy transition"
+                                title="Edit Questions & Settings"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={() => openExtendDeadline(a)}
+                                className="rounded-lg border border-slate-200 bg-white p-1.5 text-amberbrand-dark hover:bg-amberbrand-light/50 transition"
+                                title="Extend Deadline"
+                              >
+                                <CalendarDays className="h-3.5 w-3.5" />
+                              </button>
+                              {a.status === 'draft' && (
+                                <button
+                                  onClick={() => patchAssessment(a.id, { status: 'published' }, `"${a.title}" is now published.`)}
+                                  className="rounded-lg bg-amberbrand px-2 py-1 text-[11px] font-bold text-navy-dark hover:bg-amberbrand-hover transition inline-flex items-center gap-1"
+                                  title="Publish Assessment"
+                                >
+                                  <Rocket className="h-3 w-3" /> Publish
+                                </button>
+                              )}
+                              {a.status === 'published' && (
+                                <button
+                                  onClick={() => patchAssessment(a.id, { status: 'closed' }, `"${a.title}" closed.`)}
+                                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition"
+                                  title="Close Assessment"
+                                >
+                                  Close
+                                </button>
+                              )}
+                              <button
+                                onClick={() =>
+                                  patchAssessment(
+                                    a.id,
+                                    { results_released: !a.results_released },
+                                    a.results_released ? 'Results hidden from students.' : 'Results & answer keys released!'
+                                  )
+                                }
+                                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 hover:text-navy transition"
+                                title={a.results_released ? 'Hide Results' : 'Release Results'}
+                              >
+                                {a.results_released ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteAssessment(a.id)}
+                                className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50 transition"
+                                title="Delete Assessment"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

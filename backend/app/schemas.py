@@ -291,6 +291,10 @@ class AssessmentOut(BaseModel):
     mcq_count: int = 0
     coding_count: int = 0
     attempt_count: int = 0
+    enrolled_count: int = 0
+    flags_count: int = 0
+    average_score_pct: float | None = None
+    pass_rate_pct: float | None = None
     created_at: datetime
     updated_at: datetime
     my_attempt: StudentAttemptSummary | None = None
